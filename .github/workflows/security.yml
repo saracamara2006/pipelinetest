@@ -22,13 +22,21 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@v4
+
       - name: Lancer l'appli
         run: |
           docker build -t monapp .
-          docker run -d -p 8080:8080 monapp
-          sleep 15
+          docker run -d --name monapp -p 8080:8080 monapp
+          for i in {1..30}; do
+            curl -s -o /dev/null http://localhost:8080 && exit 0
+            sleep 2
+          done
+          docker logs monapp
+          exit 1
+
       - name: Scan OWASP ZAP
-        uses: zaproxy/action-baseline@v0.12.0
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: http://localhost:8080
           fail_action: false
+          artifact_name: zap-scan

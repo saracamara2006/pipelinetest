@@ -1,0 +1,30 @@
+name: DevSecOps
+on: [push, pull_request]
+
+jobs:
+  sast:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript   # à adapter
+      - uses: github/codeql-action/analyze@v3
+
+  dast:
+    needs: sast
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lancer l'appli
+        run: |
+          docker build -t monapp .
+          docker run -d -p 8080:8080 monapp
+          sleep 15
+      - name: Scan OWASP ZAP
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: http://localhost:8080
